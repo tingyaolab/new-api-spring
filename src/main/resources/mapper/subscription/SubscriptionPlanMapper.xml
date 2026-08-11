@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.subscription.mapper.SubscriptionPlanMapper">
+
+    <!-- 全量标量更新用于保留 Go map Updates 的零值覆盖语义。 -->
+    <update id="updatePlan">
+        UPDATE subscription_plans
+        SET title = #{plan.title},
+            subtitle = #{plan.subtitle},
+            price_amount = #{plan.priceAmount},
+            currency = #{plan.currency},
+            duration_unit = #{plan.durationUnit},
+            duration_value = #{plan.durationValue},
+            custom_seconds = #{plan.customSeconds},
+            enabled = #{plan.enabled},
+            sort_order = #{plan.sortOrder},
+            stripe_price_id = #{plan.stripePriceId},
+            creem_product_id = #{plan.creemProductId},
+            waffo_pancake_product_id = #{plan.waffoPancakeProductId},
+            max_purchase_per_user = #{plan.maxPurchasePerUser},
+            total_amount = #{plan.totalAmount},
+            upgrade_group = #{plan.upgradeGroup},
+            downgrade_group = #{plan.downgradeGroup},
+            quota_reset_period = #{plan.quotaResetPeriod},
+            quota_reset_custom_seconds = #{plan.quotaResetCustomSeconds},
+            updated_at = #{plan.updatedAt}
+            <if test="updateAllowBalancePay">
+                , allow_balance_pay = #{plan.allowBalancePay}
+            </if>
+            <if test="updateAllowWalletOverflow">
+                , allow_wallet_overflow = #{plan.allowWalletOverflow}
+            </if>
+        WHERE id = #{plan.id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE subscription_plans
+        SET enabled = #{enabled},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+</mapper>

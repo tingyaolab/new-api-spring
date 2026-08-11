@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.systemtask.mapper.SystemTaskMapper">
+
+    <select id="selectEarliestPendingByTypes" resultType="com.tingyao.ai.newapi.infrastructure.persistence.systemtask.entity.SystemTaskEntity">
+        SELECT *
+        FROM system_tasks
+        WHERE id IN (
+            SELECT MIN(id)
+            FROM system_tasks
+            WHERE status = 'pending'
+              AND type IN
+              <foreach collection="types" item="type" open="(" separator="," close=")">
+                  #{type}
+              </foreach>
+            GROUP BY type
+        )
+    </select>
+
+    <select id="selectLatestByTypes" resultType="com.tingyao.ai.newapi.infrastructure.persistence.systemtask.entity.SystemTaskEntity">
+        SELECT *
+        FROM system_tasks
+        WHERE id IN (
+            SELECT MAX(id)
+            FROM system_tasks
+            WHERE type IN
+              <foreach collection="types" item="type" open="(" separator="," close=")">
+                  #{type}
+              </foreach>
+            GROUP BY type
+        )
+    </select>
+
+    <update id="markRunning">
+        UPDATE system_tasks
+        SET status = 'running',
+            locked_by = #{runnerId},
+            updated_at = #{now}
+        WHERE id = #{id}
+          AND type = #{type}
+          AND status = 'pending'
+    </update>
+
+    <update id="updateStateIfLocked">
+        UPDATE system_tasks
+        SET state = #{state},
+            updated_at = #{now}
+        WHERE task_id = #{taskId}
+          AND status = 'running'
+          AND locked_by = #{runnerId}
+          AND EXISTS (
+              SELECT 1
+              FROM system_task_locks
+              WHERE system_task_locks.task_id = system_tasks.task_id
+                AND system_task_locks.locked_by = #{runnerId}
+                AND system_task_locks.locked_until &gt;= #{now}
+          )
+    </update>
+
+    <update id="finishIfLocked">
+        UPDATE system_tasks
+        SET status = #{status},
+            active_key = NULL,
+            result = #{result},
+            error = #{error},
+            updated_at = #{now}
+        WHERE task_id = #{taskId}
+          AND status = 'running'
+          AND locked_by = #{runnerId}
+          AND EXISTS (
+              SELECT 1
+              FROM system_task_locks
+              WHERE system_task_locks.task_id = system_tasks.task_id
+                AND system_task_locks.locked_by = #{runnerId}
+                AND system_task_locks.locked_until &gt;= #{now}
+          )
+    </update>
+
+    <update id="markLeaseExpired">
+        UPDATE system_tasks
+        SET status = 'failed',
+            active_key = NULL,
+            error = 'task lease expired',
+            updated_at = #{now}
+        WHERE task_id = #{taskId}
+          AND status = 'running'
+    </update>
+</mapper>

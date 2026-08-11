@@ -1,0 +1,177 @@
+spring:
+  application:
+    name: new-api-spring
+  lifecycle:
+    # 对齐 Go 默认 120 秒关停窗口，允许长请求与 SSE 完成收尾。
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT_SECONDS:120}s
+  profiles:
+    active: dev
+  jackson:
+    default-property-inclusion: non_null
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  sql:
+    init:
+      mode: never
+
+server:
+  port: 8383
+  # 客户端 IP 由 ClientIpResolver 统一按 Gin 1.9.1 语义解析，避免容器二次改写。
+  forward-headers-strategy: none
+  # 收到关停信号后停止接收新请求，并等待存量请求完成。
+  shutdown: graceful
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+    session:
+      # 对齐 Go 30 天 Session Cookie 生命周期。
+      timeout: 30d
+      cookie:
+        max-age: 30d
+        http-only: true
+        same-site: strict
+        secure: ${SESSION_COOKIE_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+newapi:
+  startup:
+    fail-fast: true
+  option:
+    bootstrap-enabled: true
+  app:
+    version: 0.1.0-SNAPSHOT
+    environment: local
+  datasource:
+    enabled: false
+    url: jdbc:mysql://127.0.0.1:3306/new_api?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 1234
+  redis:
+    enabled: false
+    host: ${NEWAPI_REDIS_HOST:127.0.0.1}
+    port: 6379
+  channel-balance-refresh:
+    # 配置为正数时周期刷新全部渠道余额；单位分钟，默认关闭。
+    interval-minutes: ${CHANNEL_UPDATE_FREQUENCY:0}
+  rate-limit:
+    # API global IP limit; Go default: enabled, 360 requests per 180 seconds
+    global-api-enabled: ${GLOBAL_API_RATE_LIMIT_ENABLE:true}
+    global-api-max-requests: ${GLOBAL_API_RATE_LIMIT:360}
+    global-api-duration-seconds: ${GLOBAL_API_RATE_LIMIT_DURATION:180}
+    # Critical route IP limit; Go default: enabled, 20 requests per 1200 seconds
+    critical-enabled: ${CRITICAL_RATE_LIMIT_ENABLE:true}
+    critical-max-requests: ${CRITICAL_RATE_LIMIT:20}
+    critical-duration-seconds: ${CRITICAL_RATE_LIMIT_DURATION:1200}
+    # Search route user limit; Go default: enabled, 10 requests per 60 seconds
+    search-enabled: ${SEARCH_RATE_LIMIT_ENABLE:true}
+    search-max-requests: ${SEARCH_RATE_LIMIT:10}
+    search-duration-seconds: ${SEARCH_RATE_LIMIT_DURATION:60}
+  notification:
+    # 同一用户同一通知事件的窗口上限；对齐 NOTIFY_LIMIT_COUNT，默认 2
+    limit-count: ${NOTIFY_LIMIT_COUNT:2}
+    # 通知频控窗口分钟数；对齐 NOTIFICATION_LIMIT_DURATION_MINUTE，默认 10
+    limit-duration-minutes: ${NOTIFICATION_LIMIT_DURATION_MINUTE:10}
+  registration:
+    # 是否按 Go 的 GENERATE_DEFAULT_TOKEN 创建初始令牌，默认关闭
+    generate-default-token: ${GENERATE_DEFAULT_TOKEN:false}
+  security:
+    # 匿名请求体上限（KB）；对齐 Go 的 ANONYMOUS_REQUEST_BODY_LIMIT_KB，默认 512
+    anonymous-request-body-limit-kb: ${ANONYMOUS_REQUEST_BODY_LIMIT_KB:512}
+  performance:
+    # 运行日志目录；空值表示禁用 /api/performance/logs 文件管理
+    log-dir: ${NEWAPI_LOG_DIR:}
+    # 当前活动日志文件；非空时清理接口会跳过该文件
+    current-log-path: ${NEWAPI_CURRENT_LOG_PATH:}
+  azure:
+    # Azure API 缺省版本；请求 query 和渠道 other 可在单次调用中覆盖
+    default-api-version: ${AZURE_DEFAULT_API_VERSION:2025-04-01-preview}
+  image:
+    ali:
+      # Ali 同步图片模型匹配片段；逗号分隔，默认对齐 Go Qwen 设置
+      sync-model-patterns: ${ALI_SYNC_IMAGE_MODEL_PATTERNS:z-image,qwen-image,wan2.6,wan2.7,qwen-image-edit}
+      # Ali 异步生图首次轮询等待毫秒数
+      initial-poll-delay-millis: ${ALI_IMAGE_INITIAL_POLL_DELAY_MILLIS:5000}
+      # Ali 异步生图后续轮询间隔毫秒数
+      poll-interval-millis: ${ALI_IMAGE_POLL_INTERVAL_MILLIS:10000}
+      # Ali 异步生图最大轮询次数
+      max-poll-attempts: ${ALI_IMAGE_MAX_POLL_ATTEMPTS:20}
+  realtime-relay:
+    # 上游 WebSocket 握手超时；仅作用于 /v1/realtime，默认 30 秒
+    connect-timeout-seconds: ${REALTIME_RELAY_CONNECT_TIMEOUT_SECONDS:30}
+    # 单条上游消息上限；超过后终止会话，避免分片消息无限占用内存
+    max-message-bytes: ${REALTIME_RELAY_MAX_MESSAGE_BYTES:4194304}
+    # 向客户端发送的超时与缓冲边界；缓冲耗尽时关闭会话
+    client-send-timeout-millis: ${REALTIME_RELAY_CLIENT_SEND_TIMEOUT_MILLIS:10000}
+    client-send-buffer-bytes: ${REALTIME_RELAY_CLIENT_SEND_BUFFER_BYTES:4194304}
+  log-store:
+    clickhouse:
+      # 独立日志库地址；空值继续使用 MySQL，配置后启动失败不会自动回退
+      url: ${LOG_SQL_DSN:}
+      # 推荐凭据与 URL 分离，诊断日志不会输出这些字段
+      username: ${LOG_SQL_USERNAME:}
+      password: ${LOG_SQL_PASSWORD:}
+      # 日志保留天数；0 或负数表示不设置 TTL
+      ttl-days: ${LOG_SQL_CLICKHOUSE_TTL_DAYS:0}
+      # 独立连接池边界，避免影响 MySQL 主库连接池
+      minimum-idle: ${LOG_SQL_MIN_IDLE_CONNS:2}
+      maximum-pool-size: ${LOG_SQL_MAX_OPEN_CONNS:20}
+      connection-timeout-millis: ${LOG_SQL_CONNECT_TIMEOUT_MILLIS:30000}
+      maximum-lifetime-millis: ${LOG_SQL_MAX_LIFETIME_MILLIS:60000}
+      query-timeout-seconds: ${LOG_SQL_QUERY_TIMEOUT_SECONDS:30}
+  oauth:
+    linuxdo:
+      # LinuxDO 服务端端点；可切换到官方备用域名
+      token-endpoint: ${LINUX_DO_TOKEN_ENDPOINT:https://connect.linux.do/oauth2/token}
+      user-endpoint: ${LINUX_DO_USER_ENDPOINT:https://connect.linux.do/api/user}
+      # 对齐 Go provider 的单次请求超时
+      timeout-seconds: ${LINUX_DO_HTTP_TIMEOUT_SECONDS:5}
+  perf-metrics:
+    enabled: true
+    flush-interval-minutes: 5
+    bucket-time: hour
+    retention-days: 0
+  # Multi-node snapshot polling; aligned with Go SYNC_FREQUENCY (default 60 seconds)
+  runtime-sync:
+    interval-seconds: ${SYNC_FREQUENCY:60}
+  system-task:
+    enabled: true
+    master-node: true
+    node-name: spring-node
+    idle-interval-seconds: 15
+    scheduler-interval-seconds: 15
+    stale-lock-interval-seconds: 30
+    lock-ttl-seconds: 60
+    worker-threads: 4
+    channel-test-enabled: false
+    channel-test-interval-minutes: 10
+    model-update-enabled: false
+    model-update-interval-minutes: 30
+    model-update-min-check-interval-seconds: 300
+    # Async task polling; Go defaults: UPDATE_TASK=true, 15 seconds, limit 1000, timeout 1440 minutes
+    async-task-poll-enabled: ${UPDATE_TASK:true}
+    async-task-poll-interval-seconds: ${ASYNC_TASK_POLL_INTERVAL_SECONDS:15}
+    async-task-poll-query-limit: ${TASK_QUERY_LIMIT:1000}
+    async-task-timeout-minutes: ${TASK_TIMEOUT_MINUTES:1440}
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{requestId}] %logger{36} - %msg%n"

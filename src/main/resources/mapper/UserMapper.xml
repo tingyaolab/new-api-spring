@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.user.mapper.UserMapper">
+
+    <select id="selectByIdForUpdate" resultType="com.tingyao.ai.newapi.infrastructure.persistence.user.entity.UserEntity">
+        SELECT *, `group` AS user_group
+        FROM users
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+        FOR UPDATE
+    </select>
+
+    <update id="reserveQuota">
+        UPDATE users
+        SET quota = quota - #{quota},
+            used_quota = used_quota + #{quota}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+          AND quota >= #{quota}
+    </update>
+
+    <update id="refundQuota">
+        UPDATE users
+        SET quota = quota + #{quota},
+            used_quota = GREATEST(used_quota - #{quota}, 0)
+        WHERE id = #{userId}
+           AND deleted_at IS NULL
+    </update>
+
+    <update id="increaseQuota">
+        UPDATE users
+        SET quota = quota + #{quota}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="adjustQuota">
+        UPDATE users
+        SET quota = quota + #{quotaDelta}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="increaseRequestCount">
+        UPDATE users
+        SET request_count = request_count + #{count}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateSetting">
+        UPDATE users
+        SET setting = #{setting}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="decreaseQuota">
+        UPDATE users
+        SET quota = quota - #{quota}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateGroup">
+        UPDATE users
+        SET `group` = #{userGroup}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updatePassword">
+        UPDATE users
+        SET password = #{passwordHash}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <select id="selectIdsByEmailForUpdate" resultType="java.lang.Integer">
+        SELECT id
+        FROM users
+        WHERE email = #{email}
+        FOR UPDATE
+    </select>
+
+    <select id="countByNormalizedEmailExcludingUser" resultType="long">
+        SELECT COUNT(*)
+        FROM users
+        WHERE LOWER(email) = #{email}
+          AND id &lt;&gt; #{userId}
+    </select>
+
+    <update id="updateEmail">
+        UPDATE users
+        SET email = #{email}
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+</mapper>

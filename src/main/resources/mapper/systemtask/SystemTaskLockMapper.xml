@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.systemtask.mapper.SystemTaskLockMapper">
+
+    <update id="updateExpiredLock">
+        UPDATE system_task_locks
+        SET task_id = #{taskId},
+            locked_by = #{runnerId},
+            locked_until = #{lockUntil},
+            updated_at = #{now}
+        WHERE type = #{type}
+          AND locked_until &lt; #{now}
+    </update>
+
+    <update id="renewLock">
+        UPDATE system_task_locks
+        SET locked_until = #{lockUntil},
+            updated_at = #{now}
+        WHERE task_id = #{taskId}
+          AND locked_by = #{runnerId}
+          AND locked_until &gt;= #{now}
+    </update>
+
+    <delete id="deleteHeldLock">
+        DELETE FROM system_task_locks
+        WHERE task_id = #{taskId}
+          AND locked_by = #{runnerId}
+    </delete>
+</mapper>

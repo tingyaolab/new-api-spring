@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.checkin.mapper.CheckinMapper">
+
+    <select id="sumQuotaByUserId" resultType="long">
+        SELECT COALESCE(SUM(quota_awarded), 0)
+        FROM checkins
+        WHERE user_id = #{userId}
+    </select>
+</mapper>

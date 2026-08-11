@@ -1,0 +1,19 @@
+spring:
+  autoconfigure:
+    # Local profile keeps the skeleton startable without mandatory MySQL.
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+
+newapi:
+  app:
+    environment: local
+  datasource:
+    enabled: false
+    url: ${NEWAPI_DB_URL:jdbc:mysql://127.0.0.1:3306/new_api?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${NEWAPI_DB_USERNAME:root}
+    password: ${NEWAPI_DB_PASSWORD:1234}
+  redis:
+    enabled: false
+    host: ${NEWAPI_REDIS_HOST:127.0.0.1}
+    port: ${NEWAPI_REDIS_PORT:6379}

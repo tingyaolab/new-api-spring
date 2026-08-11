@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    url: ${NEWAPI_DB_URL:jdbc:mysql://127.0.0.1:3306/new_api?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${NEWAPI_DB_USERNAME:root}
+    password: ${NEWAPI_DB_PASSWORD:1234}
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${NEWAPI_REDIS_HOST}
+
+newapi:
+  app:
+    environment: dev
+  datasource:
+    enabled: true
+    url: ${NEWAPI_DB_URL}
+    username: ${NEWAPI_DB_USERNAME}
+    password: ${NEWAPI_DB_PASSWORD}
+  redis:
+    enabled: true
+    host: ${NEWAPI_REDIS_HOST}
+    port: ${NEWAPI_REDIS_PORT:6379}

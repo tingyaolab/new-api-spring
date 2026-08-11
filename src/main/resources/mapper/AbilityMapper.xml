@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.channel.mapper.AbilityMapper">
+
+    <resultMap id="AbilityResultMap" type="com.tingyao.ai.newapi.infrastructure.persistence.channel.entity.AbilityEntity">
+        <id property="abilityGroup" column="group"/>
+        <id property="model" column="model"/>
+        <id property="channelId" column="channel_id"/>
+        <result property="enabled" column="enabled"/>
+        <result property="priority" column="priority"/>
+        <result property="weight" column="weight"/>
+        <result property="tag" column="tag"/>
+    </resultMap>
+
+    <sql id="AbilityColumns">
+        `group`,
+        model,
+        channel_id,
+        enabled,
+        priority,
+        weight,
+        tag
+    </sql>
+
+    <select id="selectEnabled" resultMap="AbilityResultMap">
+        SELECT
+        <include refid="AbilityColumns"/>
+        FROM abilities
+        WHERE enabled = 1
+        ORDER BY priority DESC, weight DESC
+    </select>
+
+    <select id="selectEnabledByGroup" resultMap="AbilityResultMap">
+        SELECT
+        <include refid="AbilityColumns"/>
+        FROM abilities
+        WHERE `group` = #{abilityGroup}
+          AND enabled = 1
+        ORDER BY priority DESC, weight DESC
+    </select>
+
+    <select id="selectDistinctEnabledModels" resultType="string">
+        SELECT DISTINCT model
+        FROM abilities
+        WHERE enabled = 1
+        ORDER BY model ASC
+    </select>
+
+    <select id="selectEnabledByGroupAndModel" resultMap="AbilityResultMap">
+        SELECT
+        <include refid="AbilityColumns"/>
+        FROM abilities
+        WHERE `group` = #{abilityGroup}
+          AND model = #{modelName}
+          AND enabled = 1
+        ORDER BY priority DESC, weight DESC
+    </select>
+
+    <insert id="insertAbility">
+        INSERT INTO abilities (
+            `group`,
+            model,
+            channel_id,
+            enabled,
+            priority,
+            weight,
+            tag
+        ) VALUES (
+            #{ability.abilityGroup},
+            #{ability.model},
+            #{ability.channelId},
+            #{ability.enabled},
+            #{ability.priority},
+            #{ability.weight},
+            #{ability.tag}
+        )
+    </insert>
+
+    <delete id="deleteByChannelId">
+        DELETE FROM abilities
+        WHERE channel_id = #{channelId}
+    </delete>
+
+    <delete id="deleteByChannelIds">
+        DELETE FROM abilities
+        WHERE channel_id IN
+        <foreach collection="channelIds" item="channelId" open="(" separator="," close=")">
+            #{channelId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteAll">
+        DELETE FROM abilities
+    </delete>
+</mapper>

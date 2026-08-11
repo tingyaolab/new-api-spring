@@ -1,0 +1,169 @@
+package com.tingyao.ai.newapi.domain.billing.model;
+
+import java.math.BigDecimal;
+
+public class BillingRatioSnapshot {
+
+    private final BigDecimal modelRatio;
+    private final BigDecimal groupRatio;
+    private final BigDecimal completionRatio;
+    private final BigDecimal cacheRatio;
+    private final BigDecimal cacheCreationRatio;
+    private final BigDecimal cacheCreation5mRatio;
+    private final BigDecimal cacheCreation1hRatio;
+    private final BigDecimal imageRatio;
+    private final BigDecimal inputAudioPricePerMillionTokens;
+    private final BigDecimal audioRatio;
+    private final BigDecimal audioCompletionRatio;
+    private final boolean audioRatioConfigured;
+    private final boolean audioCompletionRatioConfigured;
+    private final boolean usePrice;
+    private final BigDecimal modelPrice;
+    private final boolean useTieredExpression;
+    private final String tieredExpression;
+    private final BigDecimal quotaPerUnit;
+
+    public BillingRatioSnapshot(BigDecimal modelRatio, BigDecimal groupRatio, BigDecimal quotaPerUnit) {
+        this(modelRatio, groupRatio, BigDecimal.ONE, BigDecimal.ONE, new BigDecimal("1.25"), new BigDecimal("1.25"), BigDecimal.valueOf(2), BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ONE, false, false, false, BigDecimal.ZERO, false, null, quotaPerUnit);
+    }
+
+    public BillingRatioSnapshot(BigDecimal modelRatio,
+                                BigDecimal groupRatio,
+                                BigDecimal completionRatio,
+                                BigDecimal cacheRatio,
+                                BigDecimal cacheCreationRatio,
+                                BigDecimal quotaPerUnit) {
+        this(modelRatio, groupRatio, completionRatio, cacheRatio, cacheCreationRatio, cacheCreationRatio, cacheCreationRatio.multiply(new BigDecimal("1.6")), BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ONE, false, false, false, BigDecimal.ZERO, false, null, quotaPerUnit);
+    }
+
+    public BillingRatioSnapshot(BigDecimal modelRatio,
+                                BigDecimal groupRatio,
+                                BigDecimal completionRatio,
+                                BigDecimal cacheRatio,
+                                BigDecimal cacheCreationRatio,
+                                BigDecimal cacheCreation5mRatio,
+                                BigDecimal cacheCreation1hRatio,
+                                BigDecimal imageRatio,
+                                BigDecimal inputAudioPricePerMillionTokens,
+                                BigDecimal audioRatio,
+                                BigDecimal audioCompletionRatio,
+                                boolean audioRatioConfigured,
+                                boolean audioCompletionRatioConfigured,
+                                boolean usePrice,
+                                BigDecimal modelPrice,
+                                BigDecimal quotaPerUnit) {
+        this(modelRatio, groupRatio, completionRatio, cacheRatio, cacheCreationRatio, cacheCreation5mRatio,
+                cacheCreation1hRatio, imageRatio, inputAudioPricePerMillionTokens, audioRatio, audioCompletionRatio,
+                audioRatioConfigured, audioCompletionRatioConfigured, usePrice, modelPrice, false, null, quotaPerUnit);
+    }
+
+    public BillingRatioSnapshot(BigDecimal modelRatio,
+                                BigDecimal groupRatio,
+                                BigDecimal completionRatio,
+                                BigDecimal cacheRatio,
+                                BigDecimal cacheCreationRatio,
+                                BigDecimal cacheCreation5mRatio,
+                                BigDecimal cacheCreation1hRatio,
+                                BigDecimal imageRatio,
+                                BigDecimal inputAudioPricePerMillionTokens,
+                                BigDecimal audioRatio,
+                                BigDecimal audioCompletionRatio,
+                                boolean audioRatioConfigured,
+                                boolean audioCompletionRatioConfigured,
+                                boolean usePrice,
+                                BigDecimal modelPrice,
+                                boolean useTieredExpression,
+                                String tieredExpression,
+                                BigDecimal quotaPerUnit) {
+        this.modelRatio = modelRatio;
+        this.groupRatio = groupRatio;
+        this.completionRatio = completionRatio;
+        this.cacheRatio = cacheRatio;
+        this.cacheCreationRatio = cacheCreationRatio;
+        this.cacheCreation5mRatio = cacheCreation5mRatio;
+        this.cacheCreation1hRatio = cacheCreation1hRatio;
+        this.imageRatio = imageRatio;
+        this.inputAudioPricePerMillionTokens = inputAudioPricePerMillionTokens;
+        this.audioRatio = audioRatio;
+        this.audioCompletionRatio = audioCompletionRatio;
+        this.audioRatioConfigured = audioRatioConfigured;
+        this.audioCompletionRatioConfigured = audioCompletionRatioConfigured;
+        this.usePrice = usePrice;
+        this.modelPrice = modelPrice;
+        this.useTieredExpression = useTieredExpression;
+        this.tieredExpression = tieredExpression;
+        this.quotaPerUnit = quotaPerUnit;
+    }
+
+    public BigDecimal getModelRatio() {
+        return modelRatio;
+    }
+
+    public BigDecimal getGroupRatio() {
+        return groupRatio;
+    }
+
+    public BigDecimal getCompletionRatio() {
+        return completionRatio;
+    }
+
+    public BigDecimal getCacheRatio() {
+        return cacheRatio;
+    }
+
+    public BigDecimal getCacheCreationRatio() {
+        return cacheCreationRatio;
+    }
+
+    public BigDecimal getCacheCreation5mRatio() {
+        return cacheCreation5mRatio;
+    }
+
+    public BigDecimal getCacheCreation1hRatio() {
+        return cacheCreation1hRatio;
+    }
+
+    public BigDecimal getImageRatio() {
+        return imageRatio;
+    }
+
+    public BigDecimal getInputAudioPricePerMillionTokens() {
+        return inputAudioPricePerMillionTokens;
+    }
+
+    public BigDecimal getAudioRatio() {
+        return audioRatio;
+    }
+
+    public BigDecimal getAudioCompletionRatio() {
+        return audioCompletionRatio;
+    }
+
+    public boolean isAudioRatioConfigured() {
+        return audioRatioConfigured;
+    }
+
+    public boolean isAudioCompletionRatioConfigured() {
+        return audioCompletionRatioConfigured;
+    }
+
+    public boolean isUsePrice() {
+        return usePrice;
+    }
+
+    public BigDecimal getModelPrice() {
+        return modelPrice;
+    }
+
+    public boolean isUseTieredExpression() {
+        return useTieredExpression;
+    }
+
+    public String getTieredExpression() {
+        return tieredExpression;
+    }
+
+    public BigDecimal getQuotaPerUnit() {
+        return quotaPerUnit;
+    }
+}

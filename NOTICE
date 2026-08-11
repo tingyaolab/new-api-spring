@@ -1,0 +1,57 @@
+new-api-spring Notices
+
+new-api-spring
+Copyright (c) 2026 new-api-spring contributors.
+
+This project is an independently maintained Java and Spring Boot rewrite of
+new-api. It is based on study of the upstream Go implementation and is a
+modified work for licensing purposes. Development of this rewrite began on
+July 13, 2026.
+
+Upstream project:
+https://github.com/QuantumNous/new-api
+
+Upstream revision used as the principal rewrite reference:
+a63364d156cf2a64f1c3d1ee4923d73d5f3222a1
+
+This project is not an official QuantumNous project and is not endorsed by or
+affiliated with QuantumNous. The name "new-api" is used only to identify the
+upstream project and the compatibility target.
+
+This project is licensed under the GNU Affero General Public License v3.0.
+See LICENSE for the full project license terms.
+
+==== Upstream Copyright and Attribution ====
+
+new-api
+Copyright (c) QuantumNous and contributors.
+
+Portions of this project are based on, adapted from, or designed for
+compatibility with new-api. Upstream copyright and license notices are
+preserved here.
+
+==== Additional Terms under AGPLv3 Section 7 ====
+
+Pursuant to Section 7(b) of the GNU Affero General Public License version 3,
+the following reasonable legal notice and author attribution must be preserved
+by modified versions in the Appropriate Legal Notices and in any prominent
+about, legal, footer, or attribution location presented by the user interface:
+
+"Frontend design and development by New API contributors."
+
+Modified versions that present a user interface must also preserve a visible
+link to the original project in a prominent about, legal, footer, or
+attribution location:
+
+https://github.com/QuantumNous/new-api
+
+Modified versions must not misrepresent the origin of the software and must
+mark their changes in accordance with AGPLv3 Section 7(c).
+
+==== Third-Party Notices ====
+
+This project uses third-party open source software. Direct dependency license
+information is listed in THIRD-PARTY-LICENSES.md. Distributed binaries must
+also retain all license and NOTICE files supplied inside dependency artifacts.
+
+==== End of Notices ====

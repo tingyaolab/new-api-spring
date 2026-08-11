@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.channel.mapper.ChannelMapper">
+
+    <resultMap id="ChannelResultMap" type="com.tingyao.ai.newapi.infrastructure.persistence.channel.entity.ChannelEntity">
+        <id property="id" column="id"/>
+        <result property="type" column="type"/>
+        <result property="keyCiphertext" column="key_ciphertext"/>
+        <result property="keyNonce" column="key_nonce"/>
+        <result property="keyVersion" column="key_version"/>
+        <result property="openaiOrganization" column="openai_organization"/>
+        <result property="testModel" column="test_model"/>
+        <result property="status" column="status"/>
+        <result property="name" column="name"/>
+        <result property="weight" column="weight"/>
+        <result property="priority" column="priority"/>
+        <result property="autoBan" column="auto_ban"/>
+        <result property="baseUrl" column="base_url"/>
+        <result property="other" column="other"/>
+        <result property="balance" column="balance"/>
+        <result property="balanceUpdatedTime" column="balance_updated_time"/>
+        <result property="models" column="models"/>
+        <result property="modelMapping" column="model_mapping"/>
+        <result property="statusCodeMapping" column="status_code_mapping"/>
+        <result property="channelGroup" column="group"/>
+        <result property="usedQuota" column="used_quota"/>
+        <result property="tag" column="tag"/>
+        <result property="setting" column="setting"/>
+        <result property="paramOverride" column="param_override"/>
+        <result property="headerOverride" column="header_override"/>
+        <result property="settings" column="settings"/>
+        <result property="remark" column="remark"/>
+        <result property="channelInfo" column="channel_info"/>
+        <result property="otherInfo" column="other_info"/>
+        <result property="responseTime" column="response_time"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="testTime" column="test_time"/>
+    </resultMap>
+
+    <sql id="ChannelColumns">
+        id,
+        type,
+        key_ciphertext,
+        key_nonce,
+        key_version,
+        openai_organization,
+        test_model,
+        status,
+        name,
+        weight,
+        priority,
+        auto_ban,
+        base_url,
+        other,
+        balance,
+        balance_updated_time,
+        models,
+        model_mapping,
+        status_code_mapping,
+        `group`,
+        used_quota,
+        tag,
+        setting,
+        param_override,
+        header_override,
+        settings,
+        remark,
+        channel_info,
+        other_info,
+        response_time,
+        created_time,
+        test_time
+    </sql>
+
+    <sql id="ChannelFilters">
+        <where>
+            <if test="criteria != null">
+                <if test="criteria.keyword != null and criteria.keyword != ''">
+                    <bind name="keywordLike" value="'%' + criteria.keyword.trim() + '%'"/>
+                    AND (
+                    <if test="criteria.keywordNumeric">
+                        id = #{criteria.keyword}
+                        OR
+                    </if>
+                    name LIKE #{keywordLike}
+                    OR base_url LIKE #{keywordLike}
+                    )
+                </if>
+                <if test="criteria.model != null and criteria.model != ''">
+                    <bind name="modelLike" value="'%' + criteria.model.trim() + '%'"/>
+                    AND models LIKE #{modelLike}
+                </if>
+                <if test="criteria.groupFilterEnabled">
+                    <bind name="groupLike" value="'%,' + criteria.group.trim() + ',%'"/>
+                    AND CONCAT(',', `group`, ',') LIKE #{groupLike}
+                </if>
+                <if test="criteria.status != null">
+                    AND status = #{criteria.status}
+                </if>
+                <if test="criteria.type != null and criteria.type &gt;= 0">
+                    AND type = #{criteria.type}
+                </if>
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectChannelPage" resultMap="ChannelResultMap">
+        SELECT
+        <include refid="ChannelColumns"/>
+        FROM channels
+        <include refid="ChannelFilters"/>
+        <choose>
+            <when test="criteria != null and criteria.sortBy == 'id'">
+                ORDER BY id
+                <if test="criteria.sortOrder == null or criteria.sortOrder.toLowerCase() != 'asc'">DESC</if>
+                <if test="criteria.sortOrder != null and criteria.sortOrder.toLowerCase() == 'asc'">ASC</if>
+            </when>
+            <when test="criteria != null and criteria.sortBy == 'name'">
+                ORDER BY name
+                <if test="criteria.sortOrder == null or criteria.sortOrder.toLowerCase() != 'asc'">DESC</if>
+                <if test="criteria.sortOrder != null and criteria.sortOrder.toLowerCase() == 'asc'">ASC</if>
+            </when>
+            <when test="criteria != null and criteria.sortBy == 'priority'">
+                ORDER BY priority
+                <if test="criteria.sortOrder == null or criteria.sortOrder.toLowerCase() != 'asc'">DESC</if>
+                <if test="criteria.sortOrder != null and criteria.sortOrder.toLowerCase() == 'asc'">ASC</if>
+            </when>
+            <when test="criteria != null and criteria.sortBy == 'balance'">
+                ORDER BY balance
+                <if test="criteria.sortOrder == null or criteria.sortOrder.toLowerCase() != 'asc'">DESC</if>
+                <if test="criteria.sortOrder != null and criteria.sortOrder.toLowerCase() == 'asc'">ASC</if>
+            </when>
+            <when test="criteria != null and criteria.sortBy == 'response_time'">
+                ORDER BY response_time
+                <if test="criteria.sortOrder == null or criteria.sortOrder.toLowerCase() != 'asc'">DESC</if>
+                <if test="criteria.sortOrder != null and criteria.sortOrder.toLowerCase() == 'asc'">ASC</if>
+            </when>
+            <when test="criteria != null and criteria.sortBy == 'test_time'">
+                ORDER BY test_time
+                <if test="criteria.sortOrder == null or criteria.sortOrder.toLowerCase() != 'asc'">DESC</if>
+                <if test="criteria.sortOrder != null and criteria.sortOrder.toLowerCase() == 'asc'">ASC</if>
+            </when>
+            <when test="criteria != null and criteria.idSort">
+                ORDER BY id DESC
+            </when>
+            <otherwise>
+                ORDER BY priority DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countChannels" resultType="long">
+        SELECT COUNT(1)
+        FROM channels
+        <include refid="ChannelFilters"/>
+    </select>
+
+    <select id="countByType" resultType="map">
+        SELECT type, COUNT(1) AS channel_count
+        FROM channels
+        GROUP BY type
+        ORDER BY type ASC
+    </select>
+
+    <update id="increaseUsedQuota">
+        UPDATE channels
+        SET used_quota = used_quota + #{quota}
+        WHERE id = #{channelId}
+    </update>
+</mapper>

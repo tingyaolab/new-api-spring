@@ -1,0 +1,23 @@
+{
+  "gpt-4o": "openai",
+  "abab6.5-chat": "minimax",
+  "abab6.5s-chat": "minimax",
+  "abab6-chat": "minimax",
+  "abab5.5-chat": "minimax",
+  "abab5.5s-chat": "minimax",
+  "MiniMax-M2.7": "minimax",
+  "MiniMax-M2.7-highspeed": "minimax",
+  "speech-2.5-hd-preview": "minimax",
+  "speech-2.5-turbo-preview": "minimax",
+  "speech-02-hd": "minimax",
+  "speech-02-turbo": "minimax",
+  "speech-01-hd": "minimax",
+  "speech-01-turbo": "minimax",
+  "MiniMax-M2.1": "minimax",
+  "MiniMax-M2.1-highspeed": "minimax",
+  "MiniMax-M2": "minimax",
+  "MiniMax-M2.5": "minimax",
+  "MiniMax-M2.5-highspeed": "minimax",
+  "image-01": "minimax",
+  "image-01-live": "minimax"
+}

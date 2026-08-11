@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.subscription.mapper.SubscriptionPreConsumeRecordMapper">
+
+    <select id="selectByRequestIdForUpdate" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.SubscriptionPreConsumeRecordEntity">
+        SELECT *
+        FROM subscription_pre_consume_records
+        WHERE request_id = #{requestId}
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <update id="markRefunded">
+        UPDATE subscription_pre_consume_records
+        SET status = 'refunded',
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND status = 'consumed'
+    </update>
+
+    <delete id="deleteUpdatedBefore">
+        DELETE FROM subscription_pre_consume_records
+        WHERE updated_at &lt; #{cutoff}
+    </delete>
+</mapper>

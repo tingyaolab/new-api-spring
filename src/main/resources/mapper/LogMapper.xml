@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.log.mapper.LogMapper">
+
+    <resultMap id="LogEntityResultMap" type="com.tingyao.ai.newapi.infrastructure.persistence.log.entity.LogEntity">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="token_id" property="tokenId"/>
+        <result column="model_name" property="modelName"/>
+        <result column="username" property="username"/>
+        <result column="token_name" property="tokenName"/>
+        <result column="channel_id" property="channelId"/>
+        <result column="channel_name" property="channelName"/>
+        <result column="type" property="type"/>
+        <result column="content" property="content"/>
+        <result column="quota" property="quota"/>
+        <result column="prompt_tokens" property="promptTokens"/>
+        <result column="completion_tokens" property="completionTokens"/>
+        <result column="use_time" property="useTime"/>
+        <result column="is_stream" property="isStream"/>
+        <result column="group" property="logGroup"/>
+        <result column="ip" property="ip"/>
+        <result column="request_id" property="requestId"/>
+        <result column="upstream_request_id" property="upstreamRequestId"/>
+        <result column="other" property="other"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="LogSelectColumns">
+        l.id,
+        l.user_id,
+        l.token_id,
+        l.model_name,
+        l.username,
+        l.token_name,
+        l.channel_id,
+        l.type,
+        l.content,
+        l.quota,
+        l.prompt_tokens,
+        l.completion_tokens,
+        l.use_time,
+        l.is_stream,
+        l.`group`,
+        l.ip,
+        l.request_id,
+        l.upstream_request_id,
+        l.other,
+        l.created_at
+    </sql>
+
+    <sql id="LogCriteriaWhere">
+        <where>
+            <if test="criteria.userId != null and criteria.userId &gt; 0">
+                AND l.user_id = #{criteria.userId}
+            </if>
+            <if test="criteria.logType != null and criteria.logType &gt; 0">
+                AND l.type = #{criteria.logType}
+            </if>
+            <if test="criteria.startTimestamp != null and criteria.startTimestamp &gt; 0">
+                AND l.created_at &gt;= #{criteria.startTimestamp}
+            </if>
+            <if test="criteria.endTimestamp != null and criteria.endTimestamp &gt; 0">
+                AND l.created_at &lt;= #{criteria.endTimestamp}
+            </if>
+            <if test="criteria.modelName != null and criteria.modelName != ''">
+                AND l.model_name = #{criteria.modelName}
+            </if>
+            <if test="criteria.modelNamePattern != null and criteria.modelNamePattern != ''">
+                AND l.model_name LIKE #{criteria.modelNamePattern} ESCAPE '!'
+            </if>
+            <if test="criteria.username != null and criteria.username != ''">
+                AND l.username = #{criteria.username}
+            </if>
+            <if test="criteria.usernamePattern != null and criteria.usernamePattern != ''">
+                AND l.username LIKE #{criteria.usernamePattern} ESCAPE '!'
+            </if>
+            <if test="criteria.tokenName != null and criteria.tokenName != ''">
+                AND l.token_name = #{criteria.tokenName}
+            </if>
+            <if test="criteria.channelId != null and criteria.channelId &gt; 0">
+                AND l.channel_id = #{criteria.channelId}
+            </if>
+            <if test="criteria.logGroup != null and criteria.logGroup != ''">
+                AND l.`group` = #{criteria.logGroup}
+            </if>
+            <if test="criteria.requestId != null and criteria.requestId != ''">
+                AND l.request_id = #{criteria.requestId}
+            </if>
+            <if test="criteria.upstreamRequestId != null and criteria.upstreamRequestId != ''">
+                AND l.upstream_request_id = #{criteria.upstreamRequestId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectLogs" resultMap="LogEntityResultMap">
+        SELECT
+        <include refid="LogSelectColumns"/>
+        <if test="withChannelName">
+            , c.name AS channel_name
+        </if>
+        <if test="!withChannelName">
+            , '' AS channel_name
+        </if>
+        FROM logs l
+        <if test="withChannelName">
+            LEFT JOIN channels c ON c.id = l.channel_id
+        </if>
+        <include refid="LogCriteriaWhere"/>
+        <choose>
+            <when test="userView">
+                ORDER BY l.id DESC
+            </when>
+            <otherwise>
+                ORDER BY l.created_at DESC, l.id DESC
+            </otherwise>
+        </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countLogs" resultType="long">
+        <choose>
+            <when test="userView">
+                SELECT COUNT(1)
+                FROM (
+                    SELECT l.id
+                    FROM logs l
+                    <include refid="LogCriteriaWhere"/>
+                    LIMIT 10000
+                ) limited_logs
+            </when>
+            <otherwise>
+                SELECT COUNT(1)
+                FROM logs l
+                <include refid="LogCriteriaWhere"/>
+            </otherwise>
+        </choose>
+    </select>
+
+    <sql id="LogStatWhere">
+        <where>
+            AND l.type = 2
+            <if test="criteria.userId != null and criteria.userId &gt; 0">
+                AND l.user_id = #{criteria.userId}
+            </if>
+            <if test="criteria.startTimestamp != null and criteria.startTimestamp &gt; 0">
+                AND l.created_at &gt;= #{criteria.startTimestamp}
+            </if>
+            <if test="criteria.endTimestamp != null and criteria.endTimestamp &gt; 0">
+                AND l.created_at &lt;= #{criteria.endTimestamp}
+            </if>
+            <if test="criteria.modelName != null and criteria.modelName != ''">
+                AND l.model_name = #{criteria.modelName}
+            </if>
+            <if test="criteria.modelNamePattern != null and criteria.modelNamePattern != ''">
+                AND l.model_name LIKE #{criteria.modelNamePattern} ESCAPE '!'
+            </if>
+            <if test="criteria.username != null and criteria.username != ''">
+                AND l.username = #{criteria.username}
+            </if>
+            <if test="criteria.usernamePattern != null and criteria.usernamePattern != ''">
+                AND l.username LIKE #{criteria.usernamePattern} ESCAPE '!'
+            </if>
+            <if test="criteria.tokenName != null and criteria.tokenName != ''">
+                AND l.token_name = #{criteria.tokenName}
+            </if>
+            <if test="criteria.channelId != null and criteria.channelId &gt; 0">
+                AND l.channel_id = #{criteria.channelId}
+            </if>
+            <if test="criteria.logGroup != null and criteria.logGroup != ''">
+                AND l.`group` = #{criteria.logGroup}
+            </if>
+        </where>
+    </sql>
+
+    <select id="sumQuota" resultType="int">
+        SELECT COALESCE(SUM(l.quota), 0)
+        FROM logs l
+        <include refid="LogStatWhere"/>
+    </select>
+
+    <select id="sumRpmTpm" resultType="com.tingyao.ai.newapi.domain.log.LogStatResult">
+        SELECT
+            COUNT(1) AS rpm,
+            COALESCE(SUM(l.prompt_tokens), 0) + COALESCE(SUM(l.completion_tokens), 0) AS tpm
+        FROM logs l
+        <include refid="LogStatWhere"/>
+        AND l.created_at &gt;= #{recentSince}
+    </select>
+
+    <select id="countBefore" resultType="long">
+        SELECT COUNT(1)
+        FROM logs
+        WHERE created_at &lt; #{targetTimestamp}
+    </select>
+
+    <delete id="deleteBatchBefore">
+        DELETE FROM logs
+        WHERE created_at &lt; #{targetTimestamp}
+        ORDER BY id ASC
+        LIMIT #{batchSize}
+    </delete>
+</mapper>

@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.quota.mapper.QuotaDataMapper">
+
+    <resultMap id="QuotaDataEntityResultMap" type="com.tingyao.ai.newapi.infrastructure.persistence.quota.entity.QuotaDataEntity">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="model_name" property="modelName"/>
+        <result column="token_id" property="tokenId"/>
+        <result column="channel_id" property="channelId"/>
+        <result column="node_name" property="nodeName"/>
+        <result column="use_group" property="useGroup"/>
+        <result column="token_used" property="tokenUsed"/>
+        <result column="count" property="count"/>
+        <result column="quota" property="quota"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <resultMap id="FlowQuotaDataRowResultMap" type="com.tingyao.ai.newapi.infrastructure.persistence.quota.projection.FlowQuotaDataRow">
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="node_name" property="nodeName"/>
+        <result column="token_id" property="tokenId"/>
+        <result column="token_name" property="tokenName"/>
+        <result column="use_group" property="useGroup"/>
+        <result column="channel_id" property="channelId"/>
+        <result column="channel_name" property="channelName"/>
+        <result column="model_name" property="modelName"/>
+        <result column="token_used" property="tokenUsed"/>
+        <result column="count" property="count"/>
+        <result column="quota" property="quota"/>
+    </resultMap>
+
+    <resultMap id="RankingQuotaTotalRowResultMap" type="com.tingyao.ai.newapi.infrastructure.persistence.quota.projection.RankingQuotaTotalRow">
+        <result column="model_name" property="modelName"/>
+        <result column="total_tokens" property="totalTokens"/>
+    </resultMap>
+
+    <resultMap id="RankingQuotaBucketRowResultMap" type="com.tingyao.ai.newapi.infrastructure.persistence.quota.projection.RankingQuotaBucketRow">
+        <result column="model_name" property="modelName"/>
+        <result column="bucket" property="bucket"/>
+        <result column="tokens" property="tokens"/>
+    </resultMap>
+
+    <sql id="QuotaTimeRange">
+        created_at &gt;= #{startTimestamp}
+        AND created_at &lt;= #{endTimestamp}
+    </sql>
+
+    <update id="increaseQuotaData">
+        UPDATE quota_data
+        SET token_used = token_used + #{quotaData.tokenUsed},
+            `count` = `count` + #{quotaData.count},
+            quota = quota + #{quotaData.quota}
+        WHERE user_id &lt;=&gt; #{quotaData.userId}
+          AND username &lt;=&gt; #{quotaData.username}
+          AND model_name &lt;=&gt; #{quotaData.modelName}
+          AND token_id &lt;=&gt; #{quotaData.tokenId}
+          AND channel_id &lt;=&gt; #{quotaData.channelId}
+          AND node_name &lt;=&gt; #{quotaData.nodeName}
+          AND use_group &lt;=&gt; #{quotaData.useGroup}
+          AND created_at &lt;=&gt; #{quotaData.createdAt}
+    </update>
+
+    <select id="selectAllQuotaDates" resultMap="QuotaDataEntityResultMap">
+        <choose>
+            <when test="username != null and username != ''">
+                SELECT
+                    0 AS id,
+                    user_id,
+                    username,
+                    model_name,
+                    0 AS token_id,
+                    0 AS channel_id,
+                    '' AS node_name,
+                    '' AS use_group,
+                    SUM(token_used) AS token_used,
+                    SUM(`count`) AS `count`,
+                    SUM(quota) AS quota,
+                    created_at
+                FROM quota_data
+                WHERE username = #{username}
+                  AND <include refid="QuotaTimeRange"/>
+                GROUP BY user_id, username, model_name, created_at
+            </when>
+            <otherwise>
+                SELECT
+                    0 AS id,
+                    0 AS user_id,
+                    '' AS username,
+                    model_name,
+                    0 AS token_id,
+                    0 AS channel_id,
+                    '' AS node_name,
+                    '' AS use_group,
+                    SUM(token_used) AS token_used,
+                    SUM(`count`) AS `count`,
+                    SUM(quota) AS quota,
+                    created_at
+                FROM quota_data
+                WHERE <include refid="QuotaTimeRange"/>
+                GROUP BY model_name, created_at
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="selectQuotaDataGroupByUser" resultMap="QuotaDataEntityResultMap">
+        SELECT
+            0 AS id,
+            0 AS user_id,
+            username,
+            '' AS model_name,
+            0 AS token_id,
+            0 AS channel_id,
+            '' AS node_name,
+            '' AS use_group,
+            SUM(token_used) AS token_used,
+            SUM(`count`) AS `count`,
+            SUM(quota) AS quota,
+            created_at
+        FROM quota_data
+        WHERE <include refid="QuotaTimeRange"/>
+        GROUP BY username, created_at
+    </select>
+
+    <select id="selectQuotaDataByUserId" resultMap="QuotaDataEntityResultMap">
+        SELECT
+            0 AS id,
+            user_id,
+            username,
+            model_name,
+            0 AS token_id,
+            0 AS channel_id,
+            '' AS node_name,
+            '' AS use_group,
+            SUM(token_used) AS token_used,
+            SUM(`count`) AS `count`,
+            SUM(quota) AS quota,
+            created_at
+        FROM quota_data
+        WHERE user_id = #{userId}
+          AND <include refid="QuotaTimeRange"/>
+        GROUP BY user_id, username, model_name, created_at
+    </select>
+
+    <select id="selectRootFlowQuotaData" resultMap="FlowQuotaDataRowResultMap">
+        SELECT
+            q.user_id,
+            q.username,
+            q.node_name,
+            q.token_id,
+            COALESCE(t.name, '') AS token_name,
+            q.use_group,
+            q.channel_id,
+            CASE
+                WHEN c.name IS NOT NULL AND c.name != '' THEN c.name
+                WHEN q.channel_id &gt; 0 THEN CONCAT('channel-', q.channel_id)
+                ELSE ''
+            END AS channel_name,
+            q.model_name,
+            SUM(q.token_used) AS token_used,
+            SUM(q.`count`) AS `count`,
+            SUM(q.quota) AS quota
+        FROM quota_data q
+        LEFT JOIN tokens t ON t.id = q.token_id
+        LEFT JOIN channels c ON c.id = q.channel_id
+        WHERE q.use_group != ''
+          AND q.created_at &gt;= #{startTimestamp}
+          AND q.created_at &lt;= #{endTimestamp}
+        <if test="username != null and username != ''">
+          AND q.username = #{username}
+        </if>
+        GROUP BY q.user_id, q.username, q.node_name, q.token_id, t.name, q.use_group, q.model_name, q.channel_id, c.name
+        ORDER BY quota DESC
+    </select>
+
+    <select id="selectAdminFlowQuotaData" resultMap="FlowQuotaDataRowResultMap">
+        SELECT
+            q.user_id,
+            q.username,
+            '' AS node_name,
+            0 AS token_id,
+            '' AS token_name,
+            q.use_group,
+            q.channel_id,
+            CASE
+                WHEN c.name IS NOT NULL AND c.name != '' THEN c.name
+                WHEN q.channel_id &gt; 0 THEN CONCAT('channel-', q.channel_id)
+                ELSE ''
+            END AS channel_name,
+            q.model_name,
+            SUM(q.token_used) AS token_used,
+            SUM(q.`count`) AS `count`,
+            SUM(q.quota) AS quota
+        FROM quota_data q
+        LEFT JOIN channels c ON c.id = q.channel_id
+        WHERE q.use_group != ''
+          AND q.created_at &gt;= #{startTimestamp}
+          AND q.created_at &lt;= #{endTimestamp}
+        <if test="username != null and username != ''">
+          AND q.username = #{username}
+        </if>
+        GROUP BY q.user_id, q.username, q.use_group, q.model_name, q.channel_id, c.name
+        ORDER BY quota DESC
+    </select>
+
+    <select id="selectSelfFlowQuotaData" resultMap="FlowQuotaDataRowResultMap">
+        SELECT
+            0 AS user_id,
+            '' AS username,
+            '' AS node_name,
+            q.token_id,
+            COALESCE(t.name, '') AS token_name,
+            q.use_group,
+            0 AS channel_id,
+            '' AS channel_name,
+            q.model_name,
+            SUM(q.token_used) AS token_used,
+            SUM(q.`count`) AS `count`,
+            SUM(q.quota) AS quota
+        FROM quota_data q
+        LEFT JOIN tokens t ON t.id = q.token_id
+        WHERE q.use_group != ''
+          AND q.user_id = #{userId}
+          AND q.created_at &gt;= #{startTimestamp}
+          AND q.created_at &lt;= #{endTimestamp}
+        GROUP BY q.token_id, t.name, q.use_group, q.model_name
+        ORDER BY quota DESC
+    </select>
+
+    <select id="selectRankingQuotaTotals" resultMap="RankingQuotaTotalRowResultMap">
+        SELECT model_name, SUM(token_used) AS total_tokens
+        FROM quota_data
+        WHERE model_name != ''
+          AND created_at &gt;= #{startTimestamp}
+          AND created_at &lt;= #{endTimestamp}
+        GROUP BY model_name
+        HAVING SUM(token_used) &gt; 0
+        ORDER BY total_tokens DESC
+    </select>
+
+    <select id="selectRankingQuotaBuckets" resultMap="RankingQuotaBucketRowResultMap">
+        SELECT model_name,
+               FLOOR(created_at / #{bucketSize}) * #{bucketSize} AS bucket,
+               SUM(token_used) AS tokens
+        FROM quota_data
+        WHERE model_name != ''
+          AND created_at &gt;= #{startTimestamp}
+          AND created_at &lt;= #{endTimestamp}
+        GROUP BY model_name, FLOOR(created_at / #{bucketSize}) * #{bucketSize}
+        HAVING SUM(token_used) &gt; 0
+        ORDER BY bucket ASC
+    </select>
+</mapper>

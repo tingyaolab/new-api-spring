@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.subscription.mapper.UserSubscriptionMapper">
+
+    <select id="selectCurrentTimestamp" resultType="java.lang.Long">
+        SELECT UNIX_TIMESTAMP()
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.UserSubscriptionEntity">
+        SELECT *
+        FROM user_subscriptions
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="selectDueForExpiration" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.UserSubscriptionEntity">
+        SELECT *
+        FROM user_subscriptions
+        WHERE status = 'active'
+          AND end_time &gt; 0
+          AND end_time &lt;= #{now}
+        ORDER BY end_time ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="expireDueByUser">
+        UPDATE user_subscriptions
+        SET status = 'expired',
+            updated_at = #{updatedAt}
+        WHERE user_id = #{userId}
+          AND status = 'active'
+          AND end_time &gt; 0
+          AND end_time &lt;= #{now}
+    </update>
+
+    <select id="countActiveUpgradedByUser" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM user_subscriptions
+        WHERE user_id = #{userId}
+          AND status = 'active'
+          AND end_time &gt; #{now}
+          AND upgrade_group &lt;&gt; ''
+    </select>
+
+    <select id="selectLatestExpiredGroupTransitionByUser" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.UserSubscriptionEntity">
+        SELECT *
+        FROM user_subscriptions
+        WHERE user_id = #{userId}
+          AND status = 'expired'
+          AND (downgrade_group &lt;&gt; '' OR upgrade_group &lt;&gt; '')
+        ORDER BY end_time DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectDueForReset" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.UserSubscriptionEntity">
+        SELECT *
+        FROM user_subscriptions
+        WHERE next_reset_time &gt; 0
+          AND next_reset_time &lt;= #{now}
+          AND status = 'active'
+        ORDER BY next_reset_time ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectDueForResetByIdForUpdate" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.UserSubscriptionEntity">
+        SELECT *
+        FROM user_subscriptions
+        WHERE id = #{id}
+          AND next_reset_time &gt; 0
+          AND next_reset_time &lt;= #{now}
+        FOR UPDATE
+    </select>
+
+    <select id="selectActiveForUpdate" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.UserSubscriptionEntity">
+        SELECT *
+        FROM user_subscriptions
+        WHERE user_id = #{userId}
+          AND status = 'active'
+          AND end_time &gt; #{now}
+        ORDER BY end_time ASC, id ASC
+        FOR UPDATE
+    </select>
+
+    <select id="selectActiveByUserAndPlanForUpdate" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.UserSubscriptionEntity">
+        SELECT *
+        FROM user_subscriptions
+        WHERE user_id = #{userId}
+          AND plan_id = #{planId}
+          AND status = 'active'
+          AND end_time &gt; #{now}
+        ORDER BY end_time ASC, id ASC
+        FOR UPDATE
+    </select>
+
+    <select id="selectActiveByPlanForUpdate" resultType="com.tingyao.ai.newapi.infrastructure.persistence.subscription.entity.UserSubscriptionEntity">
+        SELECT *
+        FROM user_subscriptions
+        WHERE plan_id = #{planId}
+          AND status = 'active'
+          AND end_time &gt; #{now}
+        ORDER BY user_id ASC, end_time ASC, id ASC
+        FOR UPDATE
+    </select>
+
+    <update id="reserveAmount">
+        UPDATE user_subscriptions
+        SET amount_used = amount_used + #{amount},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND (amount_total = 0 OR amount_used + #{amount} &lt;= amount_total)
+    </update>
+
+    <update id="adjustAmount">
+        UPDATE user_subscriptions
+        SET amount_used = GREATEST(amount_used + #{delta}, 0),
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND (#{delta} &lt;= 0 OR amount_total = 0 OR amount_used + #{delta} &lt;= amount_total)
+    </update>
+</mapper>

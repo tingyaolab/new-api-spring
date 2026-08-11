@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.redemption.mapper.RedemptionMapper">
+
+    <sql id="activeColumns">
+        id, user_id, `key`, status, name, quota, created_time, redeemed_time, used_user_id, expired_time, deleted_at
+    </sql>
+
+    <select id="selectAllPage" resultType="com.tingyao.ai.newapi.infrastructure.persistence.redemption.entity.RedemptionEntity">
+        SELECT <include refid="activeColumns"/>
+        FROM redemptions
+        WHERE deleted_at IS NULL
+        ORDER BY id DESC
+    </select>
+
+    <select id="searchPage" resultType="com.tingyao.ai.newapi.infrastructure.persistence.redemption.entity.RedemptionEntity">
+        SELECT <include refid="activeColumns"/>
+        FROM redemptions
+        WHERE deleted_at IS NULL
+        <if test="keyword != null and keyword != ''">
+            <choose>
+                <when test="keywordId != null">
+                    AND (id = #{keywordId} OR name LIKE CONCAT(#{keyword}, '%'))
+                </when>
+                <otherwise>
+                    AND name LIKE CONCAT(#{keyword}, '%')
+                </otherwise>
+            </choose>
+        </if>
+        <choose>
+            <when test="status == 'expired'">
+                AND status = 1
+                AND expired_time != 0
+                AND expired_time &lt; #{now}
+            </when>
+            <when test="status == '1'">
+                AND status = 1
+                AND (expired_time = 0 OR expired_time &gt;= #{now})
+            </when>
+            <when test="status == '2'">
+                AND status = 2
+            </when>
+            <when test="status == '3'">
+                AND status = 3
+            </when>
+        </choose>
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectActiveByKeyForUpdate" resultType="com.tingyao.ai.newapi.infrastructure.persistence.redemption.entity.RedemptionEntity">
+        SELECT <include refid="activeColumns"/>
+        FROM redemptions
+        WHERE `key` = #{key}
+          AND deleted_at IS NULL
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <update id="markEnabledUsed">
+        UPDATE redemptions
+        SET redeemed_time = #{redeemedTime},
+            status = 3,
+            used_user_id = #{userId}
+        WHERE id = #{id}
+          AND status = 1
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateAdministrative">
+        UPDATE redemptions
+        SET name = #{redemption.name},
+            status = #{redemption.status},
+            quota = #{redemption.quota},
+            redeemed_time = #{redemption.redeemedTime},
+            expired_time = #{redemption.expiredTime}
+        WHERE id = #{redemption.id}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="softDeleteById">
+        UPDATE redemptions
+        SET deleted_at = #{deletedAt}
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="softDeleteInvalid">
+        UPDATE redemptions
+        SET deleted_at = #{deletedAt}
+        WHERE deleted_at IS NULL
+          AND (
+                status IN (2, 3)
+                OR (status = 1 AND expired_time != 0 AND expired_time &lt; #{now})
+          )
+    </update>
+</mapper>

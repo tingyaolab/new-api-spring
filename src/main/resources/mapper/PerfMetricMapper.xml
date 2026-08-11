@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tingyao.ai.newapi.infrastructure.persistence.perf.mapper.PerfMetricMapper">
+
+    <select id="selectSummaryBuckets" resultType="com.tingyao.ai.newapi.infrastructure.persistence.perf.model.PerfMetricSummaryBucketRow">
+        SELECT
+            model_name AS modelName,
+            bucket_ts AS bucketTs,
+            SUM(request_count) AS requestCount,
+            SUM(success_count) AS successCount,
+            SUM(total_latency_ms) AS totalLatencyMs,
+            SUM(output_tokens) AS outputTokens,
+            SUM(generation_ms) AS generationMs
+        FROM perf_metrics
+        WHERE bucket_ts &gt;= #{startTs}
+          AND bucket_ts &lt;= #{endTs}
+        <if test="groups != null and groups.size() > 0">
+          AND `group` IN
+          <foreach collection="groups" item="group" open="(" separator="," close=")">
+              #{group}
+          </foreach>
+        </if>
+        GROUP BY model_name, bucket_ts
+        HAVING SUM(request_count) &gt; 0
+        ORDER BY bucket_ts ASC
+    </select>
+
+    <select id="selectDetailBuckets" resultType="com.tingyao.ai.newapi.infrastructure.persistence.perf.model.PerfMetricBucketRow">
+        SELECT
+            model_name AS modelName,
+            `group` AS `group`,
+            bucket_ts AS bucketTs,
+            SUM(request_count) AS requestCount,
+            SUM(success_count) AS successCount,
+            SUM(total_latency_ms) AS totalLatencyMs,
+            SUM(ttft_sum_ms) AS ttftSumMs,
+            SUM(ttft_count) AS ttftCount,
+            SUM(output_tokens) AS outputTokens,
+            SUM(generation_ms) AS generationMs
+        FROM perf_metrics
+        WHERE model_name = #{modelName}
+          AND bucket_ts &gt;= #{startTs}
+          AND bucket_ts &lt;= #{endTs}
+        <if test="group != null and group != ''">
+          AND `group` = #{group}
+        </if>
+        GROUP BY model_name, `group`, bucket_ts
+        HAVING SUM(request_count) &gt; 0
+        ORDER BY `group` ASC, bucket_ts ASC
+    </select>
+
+    <insert id="upsertIncrement" parameterType="com.tingyao.ai.newapi.infrastructure.persistence.perf.entity.PerfMetricEntity">
+        INSERT INTO perf_metrics (
+            model_name,
+            `group`,
+            bucket_ts,
+            request_count,
+            success_count,
+            total_latency_ms,
+            ttft_sum_ms,
+            ttft_count,
+            output_tokens,
+            generation_ms
+        ) VALUES (
+            #{entity.modelName},
+            #{entity.group},
+            #{entity.bucketTs},
+            #{entity.requestCount},
+            #{entity.successCount},
+            #{entity.totalLatencyMs},
+            #{entity.ttftSumMs},
+            #{entity.ttftCount},
+            #{entity.outputTokens},
+            #{entity.generationMs}
+        )
+        ON DUPLICATE KEY UPDATE
+            request_count = request_count + VALUES(request_count),
+            success_count = success_count + VALUES(success_count),
+            total_latency_ms = total_latency_ms + VALUES(total_latency_ms),
+            ttft_sum_ms = ttft_sum_ms + VALUES(ttft_sum_ms),
+            ttft_count = ttft_count + VALUES(ttft_count),
+            output_tokens = output_tokens + VALUES(output_tokens),
+            generation_ms = generation_ms + VALUES(generation_ms)
+    </insert>
+
+    <delete id="deletePerfMetricsBefore">
+        DELETE FROM perf_metrics WHERE bucket_ts &lt; #{cutoffTs}
+    </delete>
+</mapper>
